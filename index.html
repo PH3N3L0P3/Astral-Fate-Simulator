@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Astral Fate : Pure Heart Black — Gacha Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a14;
+    --bg2:#12111f;
+    --surface:#181729;
+    --surface2:#1f1e35;
+    --line:#2c2a47;
+    --text:#eeecf7;
+    --muted:#9089ad;
+    --muted2:#6b6488;
+    --gold:#e8c468;
+    --gold-dim:#7a6a3a;
+    --mystic:#e24b62;
+    --epic:#9b6bd6;
+    --rare:#4fa8e0;
+    --common:#5fcb7a;
+    --glow: 0 0 40px rgba(232,196,104,0.15);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:'Inter',sans-serif;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(155,107,214,0.16), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(232,196,104,0.10), transparent 55%),
+      var(--bg);
+    min-height:100vh;
+    padding:28px 18px 60px;
+  }
+  .wrap{max-width:1060px;margin:0 auto;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--gold); opacity:.85; margin-bottom:8px;
+  }
+  h1{
+    font-family:'Cinzel',serif; font-weight:700;
+    font-size:clamp(26px,4vw,38px); line-height:1.15; margin:0 0 6px;
+    background:linear-gradient(120deg,#fff 0%, var(--gold) 55%, #fff 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:14.5px; margin:0 0 26px; max-width:680px; line-height:1.6;}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:26px;}
+  .stat{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px;
+  }
+  .stat .k{font-size:11px; color:var(--muted2); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px;}
+  .stat .v{font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:700; color:var(--text);}
+  .stat .v.gold{color:var(--gold);}
+
+  .panel{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:22px 22px 24px; margin-bottom:22px;
+  }
+  .panel-title{
+    font-family:'Cinzel',serif; font-weight:600; font-size:17px; margin:0 0 4px;
+    display:flex; align-items:center; gap:10px; justify-content:space-between; flex-wrap:wrap;
+  }
+  .panel-title-left{display:flex; align-items:center; gap:10px;}
+  .panel-title .num{
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--gold);
+    border:1px solid var(--gold-dim); border-radius:20px; padding:2px 9px;
+  }
+  .panel-desc{color:var(--muted); font-size:13px; margin:0 0 18px; line-height:1.6;}
+
+  table.pity{width:100%; border-collapse:collapse; font-size:13px;}
+  table.pity th{
+    text-align:left; font-family:'JetBrains Mono',monospace; font-size:10.5px;
+    color:var(--muted2); text-transform:uppercase; letter-spacing:.06em;
+    padding:8px 10px; border-bottom:1px solid var(--line);
+  }
+  table.pity td{padding:9px 10px; border-bottom:1px solid rgba(44,42,71,0.5); color:var(--text);}
+  table.pity tr:last-child td{border-bottom:none;}
+  table.pity tr.clickable{cursor:pointer;}
+  table.pity tr.clickable:hover{background:rgba(255,255,255,0.02);}
+  .tag{
+    font-family:'JetBrains Mono',monospace; font-size:10.5px; padding:2px 8px;
+    border-radius:20px; display:inline-block; font-weight:600;
+  }
+  .tag.legendary{background:rgba(232,196,104,0.15); color:var(--gold); border:1px solid rgba(232,196,104,0.4);}
+  .tag.guarantee{background:rgba(155,107,214,0.15); color:var(--epic); border:1px solid rgba(155,107,214,0.4);}
+  .tag.edited{background:rgba(95,203,122,0.15); color:var(--common); border:1px solid rgba(95,203,122,0.4);}
+  .warn{color:var(--mystic); font-size:11px; font-family:'JetBrains Mono',monospace;}
+
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;}
+  button{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
+    border-radius:9px; padding:10px 18px; cursor:pointer; border:1px solid var(--line);
+    background:var(--surface2); color:var(--text); transition:all .15s ease;
+  }
+  button:hover{border-color:var(--gold-dim); transform:translateY(-1px);}
+  button.primary{background:linear-gradient(120deg,#3a3560,#4a4380); border-color:#5a5390; color:#fff;}
+  button.primary:hover{border-color:var(--gold); box-shadow:var(--glow);}
+  button.ghost{background:transparent;}
+  button.small{padding:6px 12px; font-size:12px;}
+  button.danger{background:transparent; border-color:rgba(226,75,98,0.4); color:var(--mystic);}
+  button.danger:hover{border-color:var(--mystic);}
+  button.tab{background:transparent; border-color:transparent; color:var(--muted); border-radius:8px 8px 0 0;}
+  button.tab.active{background:var(--surface2); color:var(--gold); border-color:var(--line); border-bottom-color:var(--surface2);}
+  button:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+
+  .roll-status{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+    flex-wrap:wrap; gap:10px;
+  }
+  .progress-track{
+    height:8px; border-radius:6px; background:var(--bg2); overflow:hidden; flex:1; min-width:160px;
+    border:1px solid var(--line);
+  }
+  .progress-fill{height:100%; background:linear-gradient(90deg,var(--epic),var(--gold)); transition:width .3s ease;}
+
+  .log{
+    max-height:260px; overflow-y:auto; border:1px solid var(--line); border-radius:10px;
+    background:var(--bg2); padding:6px;
+  }
+  .log-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:7px 10px; font-size:12.5px; border-radius:7px;
+  }
+  .log-item:nth-child(odd){background:rgba(255,255,255,0.015);}
+  .log-item .n{font-family:'JetBrains Mono',monospace; color:var(--muted2); width:38px; flex-shrink:0;}
+  .log-item .name{flex:1; color:var(--text); padding-right:10px;}
+  .log-item .baht{font-family:'JetBrains Mono',monospace; color:var(--muted); font-size:11.5px; flex-shrink:0;}
+  .rar{font-size:9.5px; font-weight:700; padding:1px 7px; border-radius:20px; margin-right:8px; flex-shrink:0; white-space:nowrap;}
+  .rar.Legendary{background:rgba(232,196,104,0.18); color:var(--gold);}
+  .rar.Mystic{background:rgba(226,75,98,0.16); color:var(--mystic);}
+  .rar.Epic{background:rgba(155,107,214,0.16); color:var(--epic);}
+  .rar.Rare{background:rgba(79,168,224,0.16); color:var(--rare);}
+  .rar.Common{background:rgba(95,203,122,0.16); color:var(--common);}
+
+  .summary-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:16px;}
+
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:12px; color:var(--muted); font-weight:600;}
+  .field input, .field select{
+    background:var(--bg2); border:1px solid var(--line); color:var(--text);
+    border-radius:8px; padding:9px 11px; font-family:'JetBrains Mono',monospace; font-size:13px;
+  }
+  .field input:focus, .field select:focus{outline:none; border-color:var(--gold-dim);}
+  .row3{display:grid; grid-template-columns:1fr 1fr auto; gap:12px; align-items:end; margin-bottom:18px;}
+  .checkline{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin-bottom:16px;}
+  .checkline input{accent-color:var(--gold);}
+
+  .hist{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
+  .hist-row{display:grid; grid-template-columns:120px 1fr 60px; align-items:center; gap:10px; font-size:12px;}
+  .hist-label{color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:11px;}
+  .hist-bar-track{height:14px; background:var(--bg2); border-radius:5px; overflow:hidden; border:1px solid var(--line);}
+  .hist-bar{height:100%; background:linear-gradient(90deg,var(--epic),var(--gold));}
+  .hist-pct{font-family:'JetBrains Mono',monospace; color:var(--text); text-align:right;}
+
+  .note{
+    font-size:12px; color:var(--muted2); line-height:1.7; border-left:2px solid var(--gold-dim);
+    padding:4px 0 4px 14px; margin-top:16px;
+  }
+  .divider{height:1px; background:var(--line); margin:20px 0;}
+  .footer{text-align:center; color:var(--muted2); font-size:11.5px; margin-top:30px; font-family:'JetBrains Mono',monospace;}
+
+  .tabbar{display:flex; gap:2px; margin-bottom:0; border-bottom:1px solid var(--line); flex-wrap:wrap; align-items:center; justify-content:space-between;}
+  .tabbar-left{display:flex; gap:2px; flex-wrap:wrap;}
+  .tabtable-wrap{border:1px solid var(--line); border-top:none; border-radius:0 0 10px 10px; background:var(--bg2); padding:4px 14px;}
+  table.items{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.items th{
+    text-align:left; font-family:'JetBrains Mono',monospace; font-size:10px;
+    color:var(--muted2); text-transform:uppercase; letter-spacing:.05em;
+    padding:8px 8px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg2);
+  }
+  table.items td{padding:7px 8px; border-bottom:1px solid rgba(44,42,71,0.4); vertical-align:middle;}
+  table.items tr:last-child td{border-bottom:none;}
+  table.items .num{font-family:'JetBrains Mono',monospace; text-align:right; color:var(--muted);}
+  .items-scroll{max-height:360px; overflow-y:auto;}
+  .pool-meta{display:flex; gap:18px; flex-wrap:wrap; padding:12px 4px; font-size:12px; color:var(--muted); align-items:center;}
+  .pool-meta b{color:var(--text); font-family:'JetBrains Mono',monospace;}
+
+  .edit-input{
+    background:var(--surface2); border:1px solid var(--line); color:var(--text);
+    border-radius:6px; padding:5px 7px; font-family:'JetBrains Mono',monospace; font-size:12px;
+    width:100%;
+  }
+  .edit-input:focus{outline:none; border-color:var(--gold-dim);}
+  .edit-input.name-input{font-family:'Inter',sans-serif; font-size:12.5px;}
+  select.edit-input{font-family:'Inter',sans-serif;}
+  .num-cell{width:80px;}
+  .del-cell{width:34px; text-align:center;}
+  .del-btn{
+    background:transparent; border:1px solid rgba(226,75,98,0.35); color:var(--mystic);
+    border-radius:6px; width:26px; height:26px; padding:0; font-size:14px; line-height:1;
+  }
+  .del-btn:hover{border-color:var(--mystic); transform:none;}
+  .edit-toolbar{display:flex; gap:8px; flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Cabal Online · Web Event Simulation Tool</div>
+  <h1>Astral Fate : Pure Heart Black</h1>
+  <p class="sub">จำลองการสุ่ม (Wishing Gacha) 19 ส.ค. – 18 ก.ย. 2026 — สุ่มละ <strong style="color:var(--text)">23 บาท</strong>, การันตี Imperial Dress (Pure Heart Black Set) ที่โรลที่ 160 และการันตีคอสตูมระดับ Mystic/Legendary ที่โรลที่ 80 — แก้ไขไอเทมและเรทได้เองด้านล่าง</p>
+
+  <div class="grid">
+    <div class="stat"><div class="k">ราคาต่อโรล</div><div class="v">฿23</div></div>
+    <div class="stat"><div class="k">โรลทั้งหมด (การันตีเต็ม)</div><div class="v">160</div></div>
+    <div class="stat"><div class="k">ยอดใช้จ่ายเต็มการันตี</div><div class="v gold">฿3,680</div></div>
+    <div class="stat"><div class="k">โอกาสได้ Legendary/โรล</div><div class="v" id="legendaryRangeStat">0.01–0.10%</div></div>
+  </div>
+
+  <!-- REFERENCE TABLE -->
+  <div class="panel">
+    <div class="panel-title">
+      <div class="panel-title-left"><span class="num">01</span> โครงสร้างพูลและ Pity ตามช่วงโรล</div>
+    </div>
+    <p class="panel-desc">ดึงจากไฟล์ข้อมูลกิจกรรมโดยตรง — คลิกแถวหรือแท็บด้านล่างเพื่อดู/แก้ไขรายการไอเทมของแต่ละพูล</p>
+    <table class="pity">
+      <thead><tr><th>ช่วงโรล</th><th>พูล</th><th>จำนวนไอเทม</th><th>โอกาส Legendary</th><th>โอกาส Mystic (รวม)</th><th>EV มูลค่า/โรล (฿)</th></tr></thead>
+      <tbody id="pityTableBody"></tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="tabbar">
+      <div class="tabbar-left" id="poolTabs"></div>
+      <div class="edit-toolbar">
+        <button class="small" id="editToggleBtn" onclick="toggleEditMode()">แก้ไขไอเทม/เรท</button>
+        <button class="small ghost" id="addItemBtn" onclick="addItemToCurrentPool()" style="display:none;">+ เพิ่มไอเทม</button>
+        <button class="small danger" id="resetPoolBtn" onclick="resetCurrentPool()">รีเซ็ตพูลนี้เป็นค่าเดิม</button>
+      </div>
+    </div>
+    <div class="tabtable-wrap">
+      <div class="pool-meta" id="poolMeta"></div>
+      <div class="items-scroll">
+        <table class="items">
+          <thead id="poolItemsHead"></thead>
+          <tbody id="poolItemsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note" id="poolWarnNote"></div>
+  </div>
+
+  <!-- SINGLE ROLL SIMULATOR -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">02</span> จำลองผู้เล่น 1 คน</div>
+    <p class="panel-desc">กดสุ่มทีละครั้ง กำหนดจำนวนเอง หรือรันจนครบ/จนกว่าจะได้ Legendary — เพื่อดูพฤติกรรมและมูลค่าที่ได้รับจริง (ใช้ข้อมูลไอเทม/เรทปัจจุบัน รวมถึงที่แก้ไขไว้ในส่วนที่ 01)</p>
+
+    <div class="checkline">
+      <input type="checkbox" id="stopAtLegendary">
+      <label for="stopAtLegendary">หยุดสุ่มทันทีเมื่อได้ Pure Heart Black Set (จำลองผู้เล่นที่เลิกทันทีเมื่อได้ของที่ต้องการ)</label>
+    </div>
+
+    <div class="btnrow">
+      <button class="primary" onclick="rollN(1)">สุ่ม 1 ครั้ง</button>
+      <button onclick="rollN(10)">สุ่ม 10 ครั้ง</button>
+      <button onclick="rollToEnd()">สุ่มจนครบการันตี 160 / ได้ Legendary</button>
+      <button class="ghost" onclick="resetSim()">รีเซ็ต</button>
+    </div>
+
+    <div class="btnrow" style="align-items:center;">
+      <div class="field" style="width:140px;">
+        <label for="customRollCount">กำหนดจำนวนโรลเอง</label>
+        <input type="number" id="customRollCount" value="20" min="1">
+      </div>
+      <button class="primary" style="align-self:end;" onclick="rollCustom()">สุ่มตามจำนวนนี้</button>
+      <span id="customRollHint" style="align-self:end; font-size:12px; color:var(--muted2); padding-bottom:11px;">ไม่จำกัดที่ 160 — สุ่มต่อได้เรื่อย ๆ (เกิน 160 จะใช้เรทของช่วง 141-159 ต่อเนื่อง)</span>
+    </div>
+
+    <div class="roll-status">
+      <span style="font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--muted)">โรลที่ <strong style="color:var(--text)" id="curRoll">0</strong><span id="rollDenomLabel"> / 160</span></span>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="btnrow" style="align-items:end; margin-bottom:10px;">
+      <div class="field" style="flex:1; min-width:160px;">
+        <label for="itemFilterSearch">ค้นหาไอเทม</label>
+        <input type="text" id="itemFilterSearch" class="edit-input" style="font-family:'Inter',sans-serif;" placeholder="พิมพ์ชื่อไอเทม..." oninput="renderItemSummary()">
+      </div>
+      <div class="field" style="width:170px;">
+        <label for="itemFilterRarity">กรองตามระดับ</label>
+        <select id="itemFilterRarity" class="edit-input" style="font-family:'Inter',sans-serif;" onchange="renderItemSummary()">
+          <option value="All">ทุกระดับ</option>
+          <option value="Legendary">Legendary</option>
+          <option value="Mystic">Mystic</option>
+          <option value="Epic">Epic</option>
+          <option value="Rare">Rare</option>
+          <option value="Common">Common</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="items-scroll" style="max-height:280px; border:1px solid var(--line); border-radius:10px; background:var(--bg2);">
+      <table class="items" id="summaryTable">
+        <thead>
+          <tr>
+            <th style="cursor:pointer;" onclick="sortSummary('name')">ไอเทม<span id="sortArrow-name"></span></th>
+            <th style="cursor:pointer;" onclick="sortSummary('rarity')">ระดับ<span id="sortArrow-rarity"></span></th>
+            <th class="num" style="cursor:pointer;" onclick="sortSummary('count')">จำนวน<span id="sortArrow-count"></span></th>
+            <th class="num" style="cursor:pointer;" onclick="sortSummary('baht')">มูลค่า/ชิ้น (฿)<span id="sortArrow-baht"></span></th>
+            <th class="num" style="cursor:pointer;" onclick="sortSummary('total')">มูลค่ารวม (฿)<span id="sortArrow-total"></span></th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody">
+          <tr><td colspan="5" style="color:var(--muted2); text-align:center; padding:16px;">ยังไม่มีการสุ่ม — กดปุ่มด้านบนเพื่อเริ่ม</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat"><div class="k">ยอดใช้จ่ายสะสม</div><div class="v" id="simSpend">฿0</div></div>
+      <div class="stat"><div class="k">มูลค่าไอเทมที่ได้รับ</div><div class="v" id="simValue">฿0</div></div>
+      <div class="stat"><div class="k">อัตราส่วนความคุ้มค่า</div><div class="v gold" id="simRatio">0%</div></div>
+      <div class="stat"><div class="k">ได้ Legendary ที่โรล</div><div class="v" id="simLegendary">—</div></div>
+    </div>
+  </div>
+
+  <!-- MONTE CARLO -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">03</span> จำลองจำนวนมาก (Monte Carlo)</div>
+    <p class="panel-desc">จำลองผู้เล่นหลายพันคนพร้อมกัน เพื่อประเมินยอดขาย พฤติกรรมการหยุดสุ่ม และการกระจายตัวของโรลที่ได้ Legendary — ใช้ข้อมูลไอเทม/เรทปัจจุบัน (รวมถึงที่แก้ไขไว้)</p>
+
+    <div class="row3">
+      <div class="field">
+        <label>จำนวนผู้เล่นจำลอง</label>
+        <input type="number" id="mcN" value="2000" min="10" max="50000" step="10">
+      </div>
+      <div class="field">
+        <label>พฤติกรรม</label>
+        <select id="mcBehavior">
+          <option value="stop">หยุดทันทีเมื่อได้ Pure Heart Black Set</option>
+          <option value="full">สุ่มจนครบ 160 เสมอ (สายคอลเลกชัน)</option>
+        </select>
+      </div>
+      <button class="primary" onclick="runMonteCarlo()">รันจำลอง</button>
+    </div>
+
+    <div id="mcResults" style="display:none;">
+      <div class="summary-grid">
+        <div class="stat"><div class="k">ยอดใช้จ่ายเฉลี่ย/คน</div><div class="v gold" id="mcAvgSpend">-</div></div>
+        <div class="stat"><div class="k">โรลเฉลี่ยที่ได้ Legendary</div><div class="v" id="mcAvgRoll">-</div></div>
+        <div class="stat"><div class="k">รายได้รวมโดยประมาณ</div><div class="v gold" id="mcTotalRevenue">-</div></div>
+        <div class="stat"><div class="k">มูลค่าไอเทมแจกรวม</div><div class="v" id="mcTotalValue">-</div></div>
+      </div>
+
+      <div class="divider"></div>
+      <div style="font-size:13px; font-weight:600; margin-bottom:12px; color:var(--text)">การกระจายตัวของโรลที่ได้ Pure Heart Black Set ครั้งแรก</div>
+      <div class="hist" id="mcHist"></div>
+
+      <div class="note" id="mcNote"></div>
+    </div>
+  </div>
+
+  <div class="footer">Astral Fate : Pure Heart Black · Internal Planning Tool · ค่าเริ่มต้นอ้างอิงจากไฟล์ข้อมูลกิจกรรม (Aug 2026) · แก้ไขได้ในเบราว์เซอร์ (ไม่บันทึกถาวร รีเฟรชหน้าจะกลับไปค่าเริ่มต้น)</div>
+</div>
+
+<script>
+const ROLL_COST = 23;
+const TOTAL_ROLLS = 160;
+const RARITIES = ["Legendary","Mystic","Epic","Rare","Common"];
+
+// ===================== ORIGINAL ITEM POOLS (extracted verbatim from source table) =====================
+
+const ORIGINAL_POOLS = {
+  A: [
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.01, baht:2500},
+    {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.020, baht:45},
+    {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.020, baht:100},
+    {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.020, baht:75},
+    {name:"Giftbox - [Costume] Suit of Rin", rarity:"Mystic", prob:0.020, baht:100},
+    {name:"Giftbox - [Costume] Suit of Yuan", rarity:"Mystic", prob:0.020, baht:100},
+    {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:0.020, baht:100},
+    {name:"Transformation Kit x1", rarity:"Epic", prob:0.545, baht:250},
+    {name:"Ring of Champion +10 of Destruction", rarity:"Epic", prob:0.600, baht:110},
+    {name:"Extreme Core Lv.10", rarity:"Epic", prob:0.700, baht:150},
+    {name:"Epic Booster (High)", rarity:"Epic", prob:0.800, baht:60},
+    {name:"Epic Booster (Highest)", rarity:"Epic", prob:0.900, baht:80},
+    {name:"Force Gem Package (2,000)", rarity:"Rare", prob:3.325, baht:10},
+    {name:"Force Gem Package (1,500)", rarity:"Rare", prob:5.000, baht:7.5},
+    {name:"Force Gem Package (1,000)", rarity:"Rare", prob:6.000, baht:5},
+    {name:"Luminous : Selena x10", rarity:"Rare", prob:3.000, baht:5},
+    {name:"Fabulous Ticket", rarity:"Rare", prob:3.000, baht:5},
+    {name:"ลดเวลา (1H) - Platinum Insignia x1", rarity:"Rare", prob:2.000, baht:5},
+    {name:"Superior Odd Circle x2", rarity:"Rare", prob:5.000, baht:5},
+    {name:"GM's Blessing (Lv.3) Holy Water x3", rarity:"Rare", prob:10.000, baht:5},
+    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:6.000, baht:10},
+    {name:"Force Gem (500)", rarity:"Rare", prob:12.000, baht:2.5},
+    {name:"Holy Water of Flawless Defense x2", rarity:"Rare", prob:5.000, baht:2.5},
+    {name:"Protection of Veradrix x2", rarity:"Common", prob:12.000, baht:2.5},
+    {name:"Evasion Potion [3000] x1", rarity:"Common", prob:12.000, baht:2.5},
+    {name:"Accuracy Potion [3000] x1", rarity:"Common", prob:12.000, baht:2.5},
+  ],
+  B: [
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.01, baht:2500},
+    {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.040, baht:45},
+    {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.040, baht:100},
+    {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.040, baht:75},
+    {name:"Giftbox - [Costume] Suit of Rin", rarity:"Mystic", prob:0.040, baht:100},
+    {name:"Giftbox - [Costume] Suit of Yuan", rarity:"Mystic", prob:0.040, baht:100},
+    {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:0.040, baht:100},
+    {name:"Transformation Kit x1", rarity:"Epic", prob:0.800, baht:250},
+    {name:"Ring of Champion +10 of Destruction", rarity:"Epic", prob:0.900, baht:110},
+    {name:"Extreme Core Lv.10", rarity:"Epic", prob:1.000, baht:150},
+    {name:"Epic Booster (High)", rarity:"Epic", prob:1.400, baht:60},
+    {name:"Epic Booster (Highest)", rarity:"Epic", prob:1.200, baht:80},
+    {name:"Force Gem Package (2,000)", rarity:"Rare", prob:5.000, baht:10},
+    {name:"Force Gem Package (1,500)", rarity:"Rare", prob:6.000, baht:5.5},
+    {name:"Force Gem Package (1,000)", rarity:"Rare", prob:8.000, baht:5},
+    {name:"Luminous : Selena x10", rarity:"Rare", prob:4.000, baht:5},
+    {name:"Fabulous Ticket", rarity:"Rare", prob:2.950, baht:5},
+    {name:"ลดเวลา (1H) - Platinum Insignia x1", rarity:"Rare", prob:2.000, baht:5},
+    {name:"Superior Odd Circle x2", rarity:"Rare", prob:8.000, baht:5},
+    {name:"GM's Blessing (Lv.3) Holy Water x3", rarity:"Rare", prob:9.000, baht:5},
+    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:7.000, baht:5},
+    {name:"Force Gem (500)", rarity:"Rare", prob:9.000, baht:2.5},
+    {name:"Holy Water of Flawless Defense x2", rarity:"Rare", prob:5.000, baht:2.5},
+    {name:"Protection of Veradrix x2", rarity:"Common", prob:9.500, baht:2.5},
+    {name:"Evasion Potion [3000] x1", rarity:"Common", prob:9.500, baht:2.5},
+    {name:"Accuracy Potion [3000] x1", rarity:"Common", prob:9.500, baht:2.5},
+  ],
+  C: [
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.06, baht:2500},
+    {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.080, baht:45},
+    {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.080, baht:100},
+    {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.080, baht:75},
+    {name:"Giftbox - [Costume] Suit of Rin", rarity:"Mystic", prob:0.080, baht:100},
+    {name:"Giftbox - [Costume] Suit of Yuan", rarity:"Mystic", prob:0.080, baht:100},
+    {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:0.080, baht:100},
+    {name:"Transformation Kit x1", rarity:"Epic", prob:3.000, baht:250},
+    {name:"Ring of Champion +10 of Destruction", rarity:"Epic", prob:3.000, baht:110},
+    {name:"Extreme Core Lv.10", rarity:"Epic", prob:4.000, baht:150},
+    {name:"Epic Booster (High)", rarity:"Epic", prob:5.000, baht:60},
+    {name:"Epic Booster (Highest)", rarity:"Epic", prob:4.500, baht:80},
+    {name:"Force Gem Package (2,000)", rarity:"Rare", prob:6.000, baht:10},
+    {name:"Force Gem Package (1,500)", rarity:"Rare", prob:8.000, baht:5.5},
+    {name:"Force Gem Package (1,000)", rarity:"Rare", prob:10.000, baht:5},
+    {name:"Luminous : Selena x10", rarity:"Rare", prob:9.000, baht:5},
+    {name:"Fabulous Ticket", rarity:"Rare", prob:8.960, baht:5},
+    {name:"ลดเวลา (1H) - Platinum Insignia x1", rarity:"Rare", prob:8.000, baht:5},
+    {name:"Superior Odd Circle x2", rarity:"Rare", prob:10.000, baht:5},
+    {name:"GM's Blessing (Lv.3) Holy Water x3", rarity:"Rare", prob:10.000, baht:5},
+    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:10.000, baht:5},
+  ],
+  D: [
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.100, baht:2500},
+    {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.500, baht:45},
+    {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.500, baht:100},
+    {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.500, baht:75},
+    {name:"Giftbox - [Costume] Suit of Rin", rarity:"Mystic", prob:0.500, baht:34},
+    {name:"Giftbox - [Costume] Suit of Yuan", rarity:"Mystic", prob:0.500, baht:45},
+    {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:0.500, baht:30},
+    {name:"Transformation Kit x1", rarity:"Epic", prob:4.000, baht:250},
+    {name:"Ring of Champion +10 of Destruction", rarity:"Epic", prob:4.000, baht:110},
+    {name:"Extreme Core Lv.10", rarity:"Epic", prob:5.000, baht:150},
+    {name:"Epic Booster (High)", rarity:"Epic", prob:6.000, baht:60},
+    {name:"Epic Booster (Highest)", rarity:"Epic", prob:5.000, baht:80},
+    {name:"Force Gem Package (2,000)", rarity:"Rare", prob:7.000, baht:10},
+    {name:"Force Gem Package (1,500)", rarity:"Rare", prob:9.000, baht:5.5},
+    {name:"Force Gem Package (1,000)", rarity:"Rare", prob:11.000, baht:5},
+    {name:"Luminous : Selena x10", rarity:"Rare", prob:9.000, baht:5},
+    {name:"Fabulous Ticket", rarity:"Rare", prob:8.960, baht:5},
+    {name:"ลดเวลา (1H) - Platinum Insignia x1", rarity:"Rare", prob:6.940, baht:5},
+    {name:"Superior Odd Circle x2", rarity:"Rare", prob:7.000, baht:5},
+    {name:"GM's Blessing (Lv.3) Holy Water x5", rarity:"Rare", prob:7.000, baht:5},
+    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:7.000, baht:5},
+  ],
+  P80: [
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:60, baht:2500},
+    {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:6.7, baht:45},
+    {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:6.7, baht:100},
+    {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:6.7, baht:75},
+    {name:"Giftbox - [Costume] Suit of Rin", rarity:"Mystic", prob:6.7, baht:34},
+    {name:"Giftbox - [Costume] Suit of Yuan", rarity:"Mystic", prob:6.6, baht:45},
+    {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:6.6, baht:30},
+  ],
+  P160: [
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:100, baht:2500},
+  ],
+};
+
+const POOL_META = [
+  {key:"A",   label:"1 – 30",     name:"ช่วงโรล 1-30",              tag:null},
+  {key:"B",   label:"31 – 79",    name:"ช่วงโรล 31-79",             tag:null},
+  {key:"P80", label:"80",         name:"โรล 80 (การันตี)",          tag:"guarantee"},
+  {key:"C",   label:"81 – 140",   name:"ช่วงโรล 81-140",            tag:null},
+  {key:"D",   label:"141 – 159",  name:"ช่วงโรล 141-159",           tag:null},
+  {key:"P160",label:"160",        name:"โรล 160 (การันตีเต็ม)",     tag:"legendary"},
+];
+
+// live, editable state — deep copy of the originals
+let livePools = deepClone(ORIGINAL_POOLS);
+let currentPoolKey = 'A';
+let editMode = false;
+
+function deepClone(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+function poolStats(items){
+  const legendary = items.find(i=>i.rarity==='Legendary');
+  const mysticSum = items.filter(i=>i.rarity==='Mystic').reduce((s,i)=>s+i.prob,0);
+  const probSum = items.reduce((s,i)=>s+i.prob,0);
+  const evSum = items.reduce((s,i)=>s+ (i.prob/100*i.baht),0);
+  return {
+    legendaryProb: legendary ? legendary.prob : 0,
+    mysticProbSum: mysticSum,
+    probSum, evSum
+  };
+}
+
+function getPoolForRoll(n){
+  if(n<=30) return livePools.A;
+  if(n<=79) return livePools.B;
+  if(n===80) return livePools.P80;
+  if(n<=140) return livePools.C;
+  if(n<=159) return livePools.D;
+  if(n===160) return livePools.P160;
+  return livePools.D; // beyond the defined 160-roll guarantee track: continue at the last steady-state rate (141-159)
+}
+
+// weighted pick that works even when a pool's probabilities don't sum to exactly 100
+function weightedPick(items){
+  const total = items.reduce((s,i)=>s+i.prob,0);
+  if(total<=0) return items[0];
+  const r = Math.random()*total;
+  let acc = 0;
+  for(const it of items){
+    acc += it.prob;
+    if(r <= acc) return it;
+  }
+  return items[items.length-1];
+}
+
+function rollOnce(n){
+  return weightedPick(getPoolForRoll(n));
+}
+
+// ---------- Reference table ----------
+function fmtBaht(v){
+  return "฿" + Math.round(v).toLocaleString('en-US');
+}
+
+function renderPityTable(){
+  const body = document.getElementById('pityTableBody');
+  body.innerHTML = POOL_META.map(p=>{
+    const items = livePools[p.key];
+    const s = poolStats(items);
+    const isEdited = JSON.stringify(items) !== JSON.stringify(ORIGINAL_POOLS[p.key]);
+    return `
+    <tr class="clickable" onclick="showPool('${p.key}')">
+      <td><strong>${p.label}</strong></td>
+      <td>${p.name} ${isEdited ? '<span class="tag edited">แก้ไขแล้ว</span>' : ''}</td>
+      <td>${items.length}</td>
+      <td>${p.tag ? `<span class="tag ${p.tag}">${s.legendaryProb}%</span>` : s.legendaryProb+'%'}</td>
+      <td>${s.mysticProbSum.toFixed(2)}%</td>
+      <td>${s.evSum.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+
+  const legRange = POOL_META.map(p=>poolStats(livePools[p.key]).legendaryProb).filter(v=>v>0 && v<100);
+  if(legRange.length){
+    document.getElementById('legendaryRangeStat').textContent = Math.min(...legRange).toFixed(2)+'–'+Math.max(...legRange).toFixed(2)+'%';
+  }
+}
+
+// ---------- Pool item tabs ----------
+function renderTabs(){
+  const tabBar = document.getElementById('poolTabs');
+  tabBar.innerHTML = POOL_META.map(p=>`<button class="tab ${p.key===currentPoolKey?'active':''}" onclick="showPool('${p.key}')">${p.label}</button>`).join('');
+}
+
+function showPool(key){
+  currentPoolKey = key;
+  editMode = false;
+  renderTabs();
+  renderPoolTable();
+}
+
+function toggleEditMode(){
+  editMode = !editMode;
+  document.getElementById('editToggleBtn').textContent = editMode ? 'เสร็จสิ้นการแก้ไข' : 'แก้ไขไอเทม/เรท';
+  document.getElementById('addItemBtn').style.display = editMode ? 'inline-block' : 'none';
+  renderPoolTable();
+}
+
+function renderPoolTable(){
+  const pool = POOL_META.find(p=>p.key===currentPoolKey);
+  const items = livePools[currentPoolKey];
+  const s = poolStats(items);
+
+  document.getElementById('poolMeta').innerHTML = `
+    <span>จำนวนไอเทม: <b>${items.length}</b></span>
+    <span>ผลรวมความน่าจะเป็น: <b>${s.probSum.toFixed(2)}%</b></span>
+    <span>EV มูลค่ารวม/โรล: <b>฿${s.evSum.toFixed(2)}</b></span>
+  `;
+
+  const head = document.getElementById('poolItemsHead');
+  if(editMode){
+    head.innerHTML = `<tr><th>ไอเทม</th><th>ระดับ</th><th class="num">โอกาส (%)</th><th class="num">มูลค่า (฿)</th><th class="num">EV (฿)</th><th></th></tr>`;
+  } else {
+    head.innerHTML = `<tr><th>ไอเทม</th><th>ระดับ</th><th class="num">โอกาส (%)</th><th class="num">มูลค่า (฿)</th><th class="num">EV (฿)</th></tr>`;
+  }
+
+  const body = document.getElementById('poolItemsBody');
+  if(editMode){
+    body.innerHTML = items.map((it,idx)=>`
+      <tr>
+        <td><input class="edit-input name-input" value="${escapeAttr(it.name)}" oninput="updateItemField('${currentPoolKey}',${idx},'name',this.value)"></td>
+        <td>
+          <select class="edit-input" onchange="updateItemField('${currentPoolKey}',${idx},'rarity',this.value)">
+            ${RARITIES.map(r=>`<option value="${r}" ${r===it.rarity?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </td>
+        <td class="num-cell"><input class="edit-input" type="number" step="0.001" value="${it.prob}" oninput="updateItemField('${currentPoolKey}',${idx},'prob',this.value)"></td>
+        <td class="num-cell"><input class="edit-input" type="number" step="0.1" value="${it.baht}" oninput="updateItemField('${currentPoolKey}',${idx},'baht',this.value)"></td>
+        <td class="num">${(it.prob/100*it.baht).toFixed(2)}</td>
+        <td class="del-cell"><button class="del-btn" onclick="deleteItem('${currentPoolKey}',${idx})" title="ลบไอเทมนี้">×</button></td>
+      </tr>
+    `).join('');
+  } else {
+    body.innerHTML = items.map(it=>`
+      <tr>
+        <td>${it.name}</td>
+        <td><span class="rar ${it.rarity}">${it.rarity}</span></td>
+        <td class="num">${it.prob}</td>
+        <td class="num">${it.baht.toLocaleString('en-US',{maximumFractionDigits:2})}</td>
+        <td class="num">${(it.prob/100*it.baht).toFixed(2)}</td>
+      </tr>
+    `).join('');
+  }
+
+  const warnBox = document.getElementById('poolWarnNote');
+  if(Math.abs(s.probSum-100) > 0.5){
+    warnBox.innerHTML = `<span class="warn">⚠ ผลรวมความน่าจะเป็นของพูลนี้ = ${s.probSum.toFixed(2)}% (ไม่เท่ากับ 100%) — เครื่องมือ normalize ให้อัตโนมัติตอนคำนวณการสุ่ม แต่ควรตรวจสอบตัวเลขให้ตรงกับไฟล์ที่อัปเดตจริง</span>`;
+  } else {
+    warnBox.innerHTML = '';
+  }
+
+  renderPityTable();
+}
+
+function escapeAttr(str){
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+}
+
+function updateItemField(key, idx, field, value){
+  const item = livePools[key][idx];
+  if(field==='prob' || field==='baht'){
+    item[field] = parseFloat(value) || 0;
+  } else {
+    item[field] = value;
+  }
+  // live-refresh summary numbers + pity table without rebuilding the whole editable table (keeps input focus)
+  const items = livePools[currentPoolKey];
+  const s = poolStats(items);
+  document.getElementById('poolMeta').innerHTML = `
+    <span>จำนวนไอเทม: <b>${items.length}</b></span>
+    <span>ผลรวมความน่าจะเป็น: <b>${s.probSum.toFixed(2)}%</b></span>
+    <span>EV มูลค่ารวม/โรล: <b>฿${s.evSum.toFixed(2)}</b></span>
+  `;
+  const warnBox = document.getElementById('poolWarnNote');
+  if(Math.abs(s.probSum-100) > 0.5){
+    warnBox.innerHTML = `<span class="warn">⚠ ผลรวมความน่าจะเป็นของพูลนี้ = ${s.probSum.toFixed(2)}% (ไม่เท่ากับ 100%) — เครื่องมือ normalize ให้อัตโนมัติตอนคำนวณการสุ่ม แต่ควรตรวจสอบตัวเลขให้ตรงกับไฟล์ที่อัปเดตจริง</span>`;
+  } else {
+    warnBox.innerHTML = '';
+  }
+  renderPityTable();
+}
+
+function addItemToCurrentPool(){
+  livePools[currentPoolKey].push({name:"ไอเทมใหม่", rarity:"Common", prob:0, baht:0});
+  renderPoolTable();
+}
+
+function deleteItem(key, idx){
+  livePools[key].splice(idx,1);
+  renderPoolTable();
+}
+
+function resetCurrentPool(){
+  livePools[currentPoolKey] = deepClone(ORIGINAL_POOLS[currentPoolKey]);
+  renderPoolTable();
+}
+
+renderTabs();
+renderPoolTable();
+
+// ---------- Single player simulator ----------
+let simRoll = 0;
+let simSpend = 0;
+let simValue = 0;
+let simLegendaryRoll = null;
+let simDone = false;
+let simItemStats = {};
+let summarySortKey = 'count';
+let summarySortDir = 'desc';
+
+function resetSim(){
+  simRoll = 0; simSpend = 0; simValue = 0; simLegendaryRoll = null; simDone = false;
+  simItemStats = {};
+  renderItemSummary();
+  updateSimUI();
+}
+
+function updateItemStats(item){
+  if(!simItemStats[item.name]){
+    simItemStats[item.name] = {name:item.name, rarity:item.rarity, baht:item.baht, count:0};
+  }
+  simItemStats[item.name].count++;
+  renderItemSummary();
+}
+
+function sortSummary(key){
+  if(summarySortKey===key){
+    summarySortDir = summarySortDir==='desc' ? 'asc' : 'desc';
+  } else {
+    summarySortKey = key;
+    summarySortDir = key==='name' || key==='rarity' ? 'asc' : 'desc';
+  }
+  renderItemSummary();
+}
+
+function renderItemSummary(){
+  const body = document.getElementById('summaryBody');
+  const search = (document.getElementById('itemFilterSearch').value || '').toLowerCase();
+  const rarityFilter = document.getElementById('itemFilterRarity').value;
+
+  let rows = Object.values(simItemStats).map(r=>({...r, total: r.baht*r.count}));
+  rows = rows.filter(r=>{
+    if(rarityFilter!=='All' && r.rarity!==rarityFilter) return false;
+    if(search && !r.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  rows.sort((a,b)=>{
+    let av=a[summarySortKey], bv=b[summarySortKey];
+    if(typeof av==='string'){ av=av.toLowerCase(); bv=bv.toLowerCase(); }
+    if(av<bv) return summarySortDir==='asc' ? -1 : 1;
+    if(av>bv) return summarySortDir==='asc' ? 1 : -1;
+    return 0;
+  });
+
+  ['name','rarity','count','baht','total'].forEach(k=>{
+    const el = document.getElementById('sortArrow-'+k);
+    if(el) el.textContent = k===summarySortKey ? (summarySortDir==='asc' ? ' ▲' : ' ▼') : '';
+  });
+
+  if(rows.length===0){
+    const hasAny = Object.keys(simItemStats).length>0;
+    body.innerHTML = `<tr><td colspan="5" style="color:var(--muted2); text-align:center; padding:16px;">${hasAny ? 'ไม่พบไอเทมตามที่กรอง' : 'ยังไม่มีการสุ่ม — กดปุ่มด้านบนเพื่อเริ่ม'}</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = rows.map(r=>`
+    <tr>
+      <td>${r.name}</td>
+      <td><span class="rar ${r.rarity}">${r.rarity}</span></td>
+      <td class="num">${r.count}</td>
+      <td class="num">${r.baht.toLocaleString('en-US',{maximumFractionDigits:2})}</td>
+      <td class="num">${r.total.toLocaleString('en-US',{maximumFractionDigits:2})}</td>
+    </tr>
+  `).join('');
+}
+
+function updateSimUI(){
+  document.getElementById('curRoll').textContent = simRoll;
+  const denomLabel = document.getElementById('rollDenomLabel');
+  if(simRoll<=TOTAL_ROLLS){
+    denomLabel.textContent = ' / 160';
+  } else {
+    denomLabel.textContent = ` (เกินระยะการันตี 160 โรล +${simRoll-TOTAL_ROLLS})`;
+  }
+  document.getElementById('progressFill').style.width = Math.min(100, simRoll/TOTAL_ROLLS*100)+'%';
+  document.getElementById('simSpend').textContent = fmtBaht(simSpend);
+  document.getElementById('simValue').textContent = fmtBaht(simValue);
+  const ratio = simSpend>0 ? (simValue/simSpend*100) : 0;
+  document.getElementById('simRatio').textContent = ratio.toFixed(0)+'%';
+  document.getElementById('simLegendary').textContent = simLegendaryRoll ? ('#'+simLegendaryRoll) : '—';
+}
+
+function doOneRoll(){
+  if(simDone) return false;
+  simRoll++;
+  const item = rollOnce(simRoll);
+  simSpend += ROLL_COST;
+  simValue += item.baht;
+  updateItemStats(item);
+  if(item.rarity==='Legendary' && simLegendaryRoll===null){
+    simLegendaryRoll = simRoll;
+  }
+  const stopAtLegendary = document.getElementById('stopAtLegendary').checked;
+  if(stopAtLegendary && simLegendaryRoll){
+    simDone = true;
+  }
+  return true;
+}
+
+function rollN(count){
+  for(let i=0;i<count;i++){
+    if(!doOneRoll()) break;
+  }
+  updateSimUI();
+}
+
+function rollToEnd(){
+  const stopAtLegendary = document.getElementById('stopAtLegendary').checked;
+  if(stopAtLegendary){
+    // roll until Legendary is obtained (safety cap so this can never truly run forever)
+    let safety = 0;
+    while(!simDone && safety < 100000){
+      if(!doOneRoll()) break;
+      safety++;
+    }
+  } else {
+    // finish out the defined 160-roll promotion track
+    while(simRoll < TOTAL_ROLLS){
+      if(!doOneRoll()) break;
+    }
+  }
+  updateSimUI();
+}
+
+function rollCustom(){
+  const input = document.getElementById('customRollCount');
+  let count = parseInt(input.value) || 0;
+  const hint = document.getElementById('customRollHint');
+  if(count < 1){
+    hint.textContent = 'กรุณาใส่จำนวนอย่างน้อย 1 โรล';
+    return;
+  }
+  if(count > 100000){
+    hint.textContent = 'จำกัดสูงสุด 100,000 โรลต่อการกดหนึ่งครั้ง เพื่อประสิทธิภาพของเบราว์เซอร์';
+    count = 100000;
+  } else {
+    hint.textContent = 'ไม่จำกัดที่ 160 — สุ่มต่อได้เรื่อย ๆ (เกิน 160 จะใช้เรทของช่วง 141-159 ต่อเนื่อง)';
+  }
+  rollN(count);
+}
+
+// ---------- Monte Carlo ----------
+function simulatePlayer(stopAtLegendary){
+  let rolls = 0, value = 0, legendaryRoll = null;
+  for(let n=1; n<=TOTAL_ROLLS; n++){
+    rolls = n;
+    const item = rollOnce(n);
+    value += item.baht;
+    if(item.rarity==='Legendary'){
+      legendaryRoll = n;
+      if(stopAtLegendary) break;
+    }
+  }
+  return {rolls, spend: rolls*ROLL_COST, value, legendaryRoll};
+}
+
+function runMonteCarlo(){
+  const N = Math.min(50000, Math.max(10, parseInt(document.getElementById('mcN').value)||2000));
+  const stopAtLegendary = document.getElementById('mcBehavior').value === 'stop';
+
+  let totalSpend=0, totalValue=0, totalLegendaryRoll=0;
+  const buckets = {'1-30':0, '31-79':0, '80 (การันตี)':0, '81-140':0, '141-159':0, '160 (การันตีเต็ม)':0};
+
+  for(let i=0;i<N;i++){
+    const res = simulatePlayer(stopAtLegendary);
+    totalSpend += res.spend;
+    totalValue += res.value;
+    const lr = res.legendaryRoll || 160; // guaranteed by 160
+    totalLegendaryRoll += lr;
+    if(lr<=30) buckets['1-30']++;
+    else if(lr<=79) buckets['31-79']++;
+    else if(lr===80) buckets['80 (การันตี)']++;
+    else if(lr<=140) buckets['81-140']++;
+    else if(lr<=159) buckets['141-159']++;
+    else buckets['160 (การันตีเต็ม)']++;
+  }
+
+  document.getElementById('mcResults').style.display = 'block';
+  document.getElementById('mcAvgSpend').textContent = fmtBaht(totalSpend/N);
+  document.getElementById('mcAvgRoll').textContent = '#' + (totalLegendaryRoll/N).toFixed(1);
+  document.getElementById('mcTotalRevenue').textContent = fmtBaht(totalSpend);
+  document.getElementById('mcTotalValue').textContent = fmtBaht(totalValue);
+
+  const histBox = document.getElementById('mcHist');
+  histBox.innerHTML = Object.entries(buckets).map(([label,count])=>{
+    const pct = (count/N*100);
+    return `<div class="hist-row">
+      <div class="hist-label">${label}</div>
+      <div class="hist-bar-track"><div class="hist-bar" style="width:${pct}%"></div></div>
+      <div class="hist-pct">${pct.toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  const ratio = (totalValue/totalSpend*100).toFixed(0);
+  const behaviorNote = stopAtLegendary
+    ? "สมมติฐาน: ผู้เล่นหยุดสุ่มทันทีที่ได้ Pure Heart Black Set — สะท้อนยอดใช้จ่ายจริงของกลุ่มที่ต้องการแค่คอสตูมนี้"
+    : "สมมติฐาน: ผู้เล่นสุ่มจนครบ 160 ครั้งเสมอ (กลุ่มสายเก็บครบ/เล่นเพื่อไอเทมเสริมอื่นด้วย) — ยอดใช้จ่ายเท่ากับการันตีเต็มทุกคน";
+  document.getElementById('mcNote').innerHTML =
+    `${behaviorNote}<br>อัตราส่วนมูลค่าไอเทมที่แจกต่อรายได้ ≈ ${ratio}% (อ้างอิงราคาไอเทมปัจจุบัน ไม่ใช่ต้นทุนจริงของบริษัท)<br>จากค่าเฉลี่ยของ ${N.toLocaleString()} คน คาดรายได้รวม ${fmtBaht(totalSpend)} บาท`;
+}
+
+updateSimUI();
+</script>
+</body>
+</html>
