@@ -206,9 +206,12 @@
   <p class="sub">จำลองการสุ่ม (Wishing Gacha) 19 ส.ค. – 18 ก.ย. 2026 — สุ่มละ <strong style="color:var(--text)">23 บาท</strong>, การันตี Imperial Dress (Pure Heart Black Set) ที่โรลที่ 160 และการันตีคอสตูมระดับ Mystic/Legendary ที่โรลที่ 80 — แก้ไขไอเทมและเรทได้เองด้านล่าง</p>
 
   <div class="grid">
-    <div class="stat"><div class="k">ราคาต่อโรล</div><div class="v">฿23</div></div>
+    <div class="stat">
+      <div class="k">ราคาต่อโรล (แก้ไขได้)</div>
+      <div class="v" style="display:flex; align-items:center; gap:4px;">฿<input id="rollCostInput" type="number" value="23" min="0" step="0.5" class="edit-input" style="width:76px; font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700; padding:3px 6px;" oninput="updateRollCost(this.value)"></div>
+    </div>
     <div class="stat"><div class="k">โรลทั้งหมด (การันตีเต็ม)</div><div class="v">160</div></div>
-    <div class="stat"><div class="k">ยอดใช้จ่ายเต็มการันตี</div><div class="v gold">฿3,680</div></div>
+    <div class="stat"><div class="k">ยอดใช้จ่ายเต็มการันตี</div><div class="v gold" id="fullGuaranteeCost">฿3,680</div></div>
     <div class="stat"><div class="k">โอกาสได้ Legendary/โรล</div><div class="v" id="legendaryRangeStat">0.01–0.10%</div></div>
   </div>
 
@@ -359,15 +362,22 @@
 </div>
 
 <script>
-const ROLL_COST = 23;
+let ROLL_COST = 23;
 const TOTAL_ROLLS = 160;
 const RARITIES = ["Legendary","Mystic","Epic","Rare","Common"];
+
+function updateRollCost(value){
+  const v = parseFloat(value);
+  ROLL_COST = (isNaN(v) || v<0) ? 0 : v;
+  document.getElementById('fullGuaranteeCost').textContent = fmtBaht(ROLL_COST*TOTAL_ROLLS);
+  updateSimUI();
+}
 
 // ===================== ORIGINAL ITEM POOLS (extracted verbatim from source table) =====================
 
 const ORIGINAL_POOLS = {
   A: [
-    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.01, baht:2500},
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.01, baht:1000},
     {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.020, baht:45},
     {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.020, baht:100},
     {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.020, baht:75},
@@ -395,7 +405,7 @@ const ORIGINAL_POOLS = {
     {name:"Accuracy Potion [3000] x1", rarity:"Common", prob:12.000, baht:2.5},
   ],
   B: [
-    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.01, baht:2500},
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.01, baht:1000},
     {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.040, baht:45},
     {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.040, baht:100},
     {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.040, baht:75},
@@ -423,53 +433,53 @@ const ORIGINAL_POOLS = {
     {name:"Accuracy Potion [3000] x1", rarity:"Common", prob:9.500, baht:2.5},
   ],
   C: [
-    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.06, baht:2500},
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.06, baht:1000},
     {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.080, baht:45},
     {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.080, baht:100},
     {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.080, baht:75},
     {name:"Giftbox - [Costume] Suit of Rin", rarity:"Mystic", prob:0.080, baht:100},
     {name:"Giftbox - [Costume] Suit of Yuan", rarity:"Mystic", prob:0.080, baht:100},
     {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:0.080, baht:100},
-    {name:"Transformation Kit x1", rarity:"Epic", prob:3.000, baht:250},
+    {name:"Transformation Kit x1", rarity:"Epic", prob:1.500, baht:250},
     {name:"Ring of Champion +10 of Destruction", rarity:"Epic", prob:3.000, baht:110},
-    {name:"Extreme Core Lv.10", rarity:"Epic", prob:4.000, baht:150},
-    {name:"Epic Booster (High)", rarity:"Epic", prob:5.000, baht:60},
-    {name:"Epic Booster (Highest)", rarity:"Epic", prob:4.500, baht:80},
+    {name:"Extreme Core Lv.10", rarity:"Epic", prob:3.500, baht:150},
+    {name:"Epic Booster (High)", rarity:"Epic", prob:3.000, baht:60},
+    {name:"Epic Booster (Highest)", rarity:"Epic", prob:3.500, baht:80},
     {name:"Force Gem Package (2,000)", rarity:"Rare", prob:6.000, baht:10},
     {name:"Force Gem Package (1,500)", rarity:"Rare", prob:8.000, baht:5.5},
     {name:"Force Gem Package (1,000)", rarity:"Rare", prob:10.000, baht:5},
-    {name:"Luminous : Selena x10", rarity:"Rare", prob:9.000, baht:5},
+    {name:"Luminous : Selena x10", rarity:"Rare", prob:10.000, baht:5},
     {name:"Fabulous Ticket", rarity:"Rare", prob:8.960, baht:5},
-    {name:"ลดเวลา (1H) - Platinum Insignia x1", rarity:"Rare", prob:8.000, baht:5},
-    {name:"Superior Odd Circle x2", rarity:"Rare", prob:10.000, baht:5},
-    {name:"GM's Blessing (Lv.3) Holy Water x3", rarity:"Rare", prob:10.000, baht:5},
-    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:10.000, baht:5},
+    {name:"ลดเวลา (1H) - Platinum Insignia x1", rarity:"Rare", prob:9.000, baht:5},
+    {name:"Superior Odd Circle x2", rarity:"Rare", prob:13.000, baht:5},
+    {name:"GM's Blessing (Lv.3) Holy Water x3", rarity:"Rare", prob:12.000, baht:5},
+    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:8.000, baht:5},
   ],
   D: [
-    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.100, baht:2500},
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:0.100, baht:1000},
     {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:0.500, baht:45},
     {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:0.500, baht:100},
     {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:0.500, baht:75},
     {name:"Giftbox - [Costume] Suit of Rin", rarity:"Mystic", prob:0.500, baht:34},
     {name:"Giftbox - [Costume] Suit of Yuan", rarity:"Mystic", prob:0.500, baht:45},
     {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:0.500, baht:30},
-    {name:"Transformation Kit x1", rarity:"Epic", prob:4.000, baht:250},
+    {name:"Transformation Kit x1", rarity:"Epic", prob:2.000, baht:250},
     {name:"Ring of Champion +10 of Destruction", rarity:"Epic", prob:4.000, baht:110},
     {name:"Extreme Core Lv.10", rarity:"Epic", prob:5.000, baht:150},
-    {name:"Epic Booster (High)", rarity:"Epic", prob:6.000, baht:60},
-    {name:"Epic Booster (Highest)", rarity:"Epic", prob:5.000, baht:80},
+    {name:"Epic Booster (High)", rarity:"Epic", prob:5.000, baht:60},
+    {name:"Epic Booster (Highest)", rarity:"Epic", prob:4.000, baht:80},
     {name:"Force Gem Package (2,000)", rarity:"Rare", prob:7.000, baht:10},
     {name:"Force Gem Package (1,500)", rarity:"Rare", prob:9.000, baht:5.5},
     {name:"Force Gem Package (1,000)", rarity:"Rare", prob:11.000, baht:5},
     {name:"Luminous : Selena x10", rarity:"Rare", prob:9.000, baht:5},
     {name:"Fabulous Ticket", rarity:"Rare", prob:8.960, baht:5},
     {name:"ลดเวลา (1H) - Platinum Insignia x1", rarity:"Rare", prob:6.940, baht:5},
-    {name:"Superior Odd Circle x2", rarity:"Rare", prob:7.000, baht:5},
-    {name:"GM's Blessing (Lv.3) Holy Water x5", rarity:"Rare", prob:7.000, baht:5},
-    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:7.000, baht:5},
+    {name:"Superior Odd Circle x2", rarity:"Rare", prob:10.000, baht:5},
+    {name:"GM's Blessing (Lv.3) Holy Water x5", rarity:"Rare", prob:9.000, baht:5},
+    {name:"Monsterbane Elixir(TH) x2", rarity:"Rare", prob:6.000, baht:5},
   ],
   P80: [
-    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:60, baht:2500},
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:60, baht:1000},
     {name:"Gift Box - [Costume] Red and White Soccer Uniform", rarity:"Mystic", prob:6.7, baht:45},
     {name:"Giftbox - [Costume] Kendo Suit", rarity:"Mystic", prob:6.7, baht:100},
     {name:"Giftbox - [Costume] Legend of Yellow Suit", rarity:"Mystic", prob:6.7, baht:75},
@@ -478,7 +488,7 @@ const ORIGINAL_POOLS = {
     {name:"Giftbox - [Costume] Suit of Mystic Blade", rarity:"Mystic", prob:6.6, baht:30},
   ],
   P160: [
-    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:100, baht:2500},
+    {name:"Giftbox - [Costume] Pure Heart Black Set", rarity:"Legendary", prob:100, baht:1000},
   ],
 };
 
