@@ -22,6 +22,12 @@
     --epic:#9b6bd6;
     --rare:#4fa8e0;
     --common:#5fcb7a;
+    --poolA:#5fcb7a;
+    --poolB:#4fa8e0;
+    --pool80:#9b6bd6;
+    --poolC:#e2984b;
+    --poolD:#e2618f;
+    --pool160:#e8c468;
     --glow: 0 0 40px rgba(232,196,104,0.15);
   }
   *{box-sizing:border-box;}
@@ -136,6 +142,17 @@
   .rar.Epic{background:rgba(155,107,214,0.16); color:var(--epic);}
   .rar.Rare{background:rgba(79,168,224,0.16); color:var(--rare);}
   .rar.Common{background:rgba(95,203,122,0.16); color:var(--common);}
+
+  .pool-badge{
+    font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:600;
+    padding:2px 9px; border-radius:20px; display:inline-block; white-space:nowrap;
+  }
+  .pool-badge.pool-A{background:rgba(95,203,122,0.14); color:var(--poolA); border:1px solid rgba(95,203,122,0.4);}
+  .pool-badge.pool-B{background:rgba(79,168,224,0.14); color:var(--poolB); border:1px solid rgba(79,168,224,0.4);}
+  .pool-badge.pool-P80{background:rgba(155,107,214,0.14); color:var(--pool80); border:1px solid rgba(155,107,214,0.4);}
+  .pool-badge.pool-C{background:rgba(226,152,75,0.14); color:var(--poolC); border:1px solid rgba(226,152,75,0.4);}
+  .pool-badge.pool-D{background:rgba(226,97,143,0.14); color:var(--poolD); border:1px solid rgba(226,97,143,0.4);}
+  .pool-badge.pool-P160{background:rgba(232,196,104,0.16); color:var(--pool160); border:1px solid rgba(232,196,104,0.45);}
 
   .summary-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:16px;}
 
@@ -295,6 +312,18 @@
           <option value="Common">Common</option>
         </select>
       </div>
+      <div class="field" style="width:170px;">
+        <label for="itemFilterPool">กรองตามพูล (ช่วงโรล)</label>
+        <select id="itemFilterPool" class="edit-input" style="font-family:'Inter',sans-serif;" onchange="renderItemSummary()">
+          <option value="All">ทุกพูล</option>
+          <option value="A">1 – 30</option>
+          <option value="B">31 – 79</option>
+          <option value="P80">80 (การันตี)</option>
+          <option value="C">81 – 140</option>
+          <option value="D">141 – 159</option>
+          <option value="P160">160 (การันตีเต็ม)</option>
+        </select>
+      </div>
     </div>
 
     <div class="items-scroll" style="max-height:280px; border:1px solid var(--line); border-radius:10px; background:var(--bg2);">
@@ -303,13 +332,14 @@
           <tr>
             <th style="cursor:pointer;" onclick="sortSummary('name')">ไอเทม<span id="sortArrow-name"></span></th>
             <th style="cursor:pointer;" onclick="sortSummary('rarity')">ระดับ<span id="sortArrow-rarity"></span></th>
+            <th style="cursor:pointer;" onclick="sortSummary('poolLabel')">พูล (ช่วงโรล)<span id="sortArrow-poolLabel"></span></th>
             <th class="num" style="cursor:pointer;" onclick="sortSummary('count')">จำนวน<span id="sortArrow-count"></span></th>
             <th class="num" style="cursor:pointer;" onclick="sortSummary('baht')">มูลค่า/ชิ้น (฿)<span id="sortArrow-baht"></span></th>
             <th class="num" style="cursor:pointer;" onclick="sortSummary('total')">มูลค่ารวม (฿)<span id="sortArrow-total"></span></th>
           </tr>
         </thead>
         <tbody id="summaryBody">
-          <tr><td colspan="5" style="color:var(--muted2); text-align:center; padding:16px;">ยังไม่มีการสุ่ม — กดปุ่มด้านบนเพื่อเริ่ม</td></tr>
+          <tr><td colspan="6" style="color:var(--muted2); text-align:center; padding:16px;">ยังไม่มีการสุ่ม — กดปุ่มด้านบนเพื่อเริ่ม</td></tr>
         </tbody>
       </table>
     </div>
@@ -520,14 +550,18 @@ function poolStats(items){
   };
 }
 
+function getPoolKeyForRoll(n){
+  if(n<=30) return 'A';
+  if(n<=79) return 'B';
+  if(n===80) return 'P80';
+  if(n<=140) return 'C';
+  if(n<=159) return 'D';
+  if(n===160) return 'P160';
+  return 'D'; // beyond the defined 160-roll guarantee track: continue at the last steady-state rate (141-159)
+}
+
 function getPoolForRoll(n){
-  if(n<=30) return livePools.A;
-  if(n<=79) return livePools.B;
-  if(n===80) return livePools.P80;
-  if(n<=140) return livePools.C;
-  if(n<=159) return livePools.D;
-  if(n===160) return livePools.P160;
-  return livePools.D; // beyond the defined 160-roll guarantee track: continue at the last steady-state rate (141-159)
+  return livePools[getPoolKeyForRoll(n)];
 }
 
 // weighted pick that works even when a pool's probabilities don't sum to exactly 100
@@ -714,11 +748,13 @@ function resetSim(){
   updateSimUI();
 }
 
-function updateItemStats(item){
-  if(!simItemStats[item.name]){
-    simItemStats[item.name] = {name:item.name, rarity:item.rarity, baht:item.baht, count:0};
+function updateItemStats(item, poolKey){
+  const key = item.name + '|' + poolKey;
+  if(!simItemStats[key]){
+    const poolLabel = (POOL_META.find(p=>p.key===poolKey) || {label:poolKey}).label;
+    simItemStats[key] = {name:item.name, rarity:item.rarity, baht:item.baht, poolKey, poolLabel, count:0};
   }
-  simItemStats[item.name].count++;
+  simItemStats[key].count++;
   renderItemSummary();
 }
 
@@ -727,7 +763,7 @@ function sortSummary(key){
     summarySortDir = summarySortDir==='desc' ? 'asc' : 'desc';
   } else {
     summarySortKey = key;
-    summarySortDir = key==='name' || key==='rarity' ? 'asc' : 'desc';
+    summarySortDir = key==='name' || key==='rarity' || key==='poolLabel' ? 'asc' : 'desc';
   }
   renderItemSummary();
 }
@@ -736,30 +772,41 @@ function renderItemSummary(){
   const body = document.getElementById('summaryBody');
   const search = (document.getElementById('itemFilterSearch').value || '').toLowerCase();
   const rarityFilter = document.getElementById('itemFilterRarity').value;
+  const poolFilter = document.getElementById('itemFilterPool').value;
 
   let rows = Object.values(simItemStats).map(r=>({...r, total: r.baht*r.count}));
   rows = rows.filter(r=>{
     if(rarityFilter!=='All' && r.rarity!==rarityFilter) return false;
+    if(poolFilter!=='All' && r.poolKey!==poolFilter) return false;
     if(search && !r.name.toLowerCase().includes(search)) return false;
     return true;
   });
 
+  const POOL_ORDER = POOL_META.map(p=>p.key);
   rows.sort((a,b)=>{
     let av=a[summarySortKey], bv=b[summarySortKey];
-    if(typeof av==='string'){ av=av.toLowerCase(); bv=bv.toLowerCase(); }
+    if(summarySortKey==='rarity'){
+      av = RARITIES.indexOf(a.rarity);
+      bv = RARITIES.indexOf(b.rarity);
+    } else if(summarySortKey==='poolLabel'){
+      av = POOL_ORDER.indexOf(a.poolKey);
+      bv = POOL_ORDER.indexOf(b.poolKey);
+    } else if(typeof av==='string'){
+      av=av.toLowerCase(); bv=bv.toLowerCase();
+    }
     if(av<bv) return summarySortDir==='asc' ? -1 : 1;
     if(av>bv) return summarySortDir==='asc' ? 1 : -1;
     return 0;
   });
 
-  ['name','rarity','count','baht','total'].forEach(k=>{
+  ['name','rarity','poolLabel','count','baht','total'].forEach(k=>{
     const el = document.getElementById('sortArrow-'+k);
     if(el) el.textContent = k===summarySortKey ? (summarySortDir==='asc' ? ' ▲' : ' ▼') : '';
   });
 
   if(rows.length===0){
     const hasAny = Object.keys(simItemStats).length>0;
-    body.innerHTML = `<tr><td colspan="5" style="color:var(--muted2); text-align:center; padding:16px;">${hasAny ? 'ไม่พบไอเทมตามที่กรอง' : 'ยังไม่มีการสุ่ม — กดปุ่มด้านบนเพื่อเริ่ม'}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" style="color:var(--muted2); text-align:center; padding:16px;">${hasAny ? 'ไม่พบไอเทมตามที่กรอง' : 'ยังไม่มีการสุ่ม — กดปุ่มด้านบนเพื่อเริ่ม'}</td></tr>`;
     return;
   }
 
@@ -767,6 +814,7 @@ function renderItemSummary(){
     <tr>
       <td>${r.name}</td>
       <td><span class="rar ${r.rarity}">${r.rarity}</span></td>
+      <td><span class="pool-badge pool-${r.poolKey}">${r.poolLabel}</span></td>
       <td class="num">${r.count}</td>
       <td class="num">${r.baht.toLocaleString('en-US',{maximumFractionDigits:2})}</td>
       <td class="num">${r.total.toLocaleString('en-US',{maximumFractionDigits:2})}</td>
@@ -793,10 +841,11 @@ function updateSimUI(){
 function doOneRoll(){
   if(simDone) return false;
   simRoll++;
-  const item = rollOnce(simRoll);
+  const poolKey = getPoolKeyForRoll(simRoll);
+  const item = weightedPick(livePools[poolKey]);
   simSpend += ROLL_COST;
   simValue += item.baht;
-  updateItemStats(item);
+  updateItemStats(item, poolKey);
   if(item.rarity==='Legendary' && simLegendaryRoll===null){
     simLegendaryRoll = simRoll;
   }
